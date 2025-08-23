@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
+import { CreateRoom } from "../functions/create-room";
 
-type waitingListElements = {
+export type waitingListElements = {
     socketId: string,
     userId: string,
     deckId: string
@@ -38,7 +39,7 @@ export const removeToWaitingList = ({ userId }: { userId: string }) => {
     console.log(waitingList)
 }
 
-const matchmaking = ({ socketId, userId }: { socketId: string, userId: string }) => {
+const matchmaking = async ({ io, socket, socketId, userId }: { io: Server, socket: Socket, socketId: string, userId: string }) => {
 
     const player1 = waitingList.find(w => w.socketId === socketId)
 
@@ -50,6 +51,8 @@ const matchmaking = ({ socketId, userId }: { socketId: string, userId: string })
                 console.log(`Match found between ${player1.userId} and ${player2.userId}`)
 
                 // Requete Prisma qui va inserer la nouvelle room dans la BDD
+                const players = [player1, player2]
+                const room = await CreateRoom({ players })
 
                 removeToWaitingList({ userId: player1.userId })
                 removeToWaitingList({ userId: player2.userId })
@@ -64,10 +67,13 @@ const matchmaking = ({ socketId, userId }: { socketId: string, userId: string })
             if (player2) {
                 console.log(`Match found between ${player1.userId} and ${player2.userId}`)
 
-                // Requete Prisma qui va inserer la nouvelle room dans la BDD
+                const players = [player1, player2]
+                const room = await CreateRoom({ players })
 
-                removeToWaitingList({ userId: player1.userId })
-                removeToWaitingList({ userId: player2?.userId })
+                players.forEach((p) => io.to(p.socketId).emit('match-found', room.id))
+                players.forEach((p) => removeToWaitingList({ userId: p.userId }))
+                
+
             }
         }
     }
@@ -78,6 +84,6 @@ const matchmaking = ({ socketId, userId }: { socketId: string, userId: string })
 export const setupSearchOpponentSocket = (io: Server, socket: Socket) => {
     socket.on('search-opponent', ({ userId, deckId }: { userId: string, deckId: string }) => {
         addToWaitingList({ userId, deckId, socketId: socket.id })
-        matchmaking({ socketId: socket.id, userId })
+        matchmaking({ io, socket, socketId: socket.id, userId })
     })
 }

@@ -4,7 +4,7 @@
     "dev": "nodemon src/index.ts --watch src --exec ts-node"
   },
   "dependencies": {
-    "@prisma/client": "^6.8.2",
+    "@prisma/client": "^6.14.0",
     "@types/socket.io": "^3.0.1",
     "express": "^5.1.0",
     "socket.io": "^4.8.1",

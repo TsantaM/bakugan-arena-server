@@ -5,7 +5,7 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../app/generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -35,6 +35,10 @@ model User {
   username        String?
   displayUsername String?
   Deck            Deck[]
+  Rooms           Room[]  @relation("rooms")
+
+  // Rooms gagnées
+  victories Room[] @relation("RoomWinner")
 
   @@unique([email])
   @@unique([username])
@@ -164,6 +168,8 @@ model Deck {
   AbilityCardDeck          AbilityCardDeck[]
   ExclusiveAbilityCardDeck ExclusiveAbilityCardDeck[]
   GateCardDeck             GateCardDeck[]
+  Room                     Room[]                     @relation("decks")
+  roomId                   String?
 }
 
 model AbilityCardDeck {
@@ -188,4 +194,17 @@ model GateCardDeck {
   gateCardsId String
   deck        Deck      @relation(fields: [deckId], references: [id], onDelete: Cascade)
   deckId      String
+}
+
+model Room {
+  id String @id @default(uuid())
+
+  players User[] @relation("rooms")
+  decks   Deck[] @relation("decks")
+
+  finished Boolean @default(false)
+
+  // Relation vers le vainqueur
+  winnerId String?
+  winner   User?   @relation("RoomWinner", fields: [winnerId], references: [id])
 }
